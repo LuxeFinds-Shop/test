@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Barcode Scanner</title>
+
+  <!-- PWA – macht es zur App -->
+  <meta name="theme-color" content="#000000">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="data:application/manifest+json,{
+    \"name\": \"Barcode Scanner\",
+    \"short_name\": \"Scanner\",
+    \"start_url\": \".\",
+    \"display\": \"standalone\",
+    \"background_color\": \"#000000\",
+    \"theme_color\": \"#000000\"
+  }">
+
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      background: black;
+      height: 100vh;
+      overflow: hidden;
+      font-family: system-ui, sans-serif;
+      color: white;
+      touch-action: manipulation;
+    }
+    #reader {
+      width: 100%;
+      height: 100%;
+    }
+    #status {
+      position: fixed;
+      top: 40px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(0,0,0,0.6);
+      backdrop-filter: blur(10px);
+      padding: 10px 24px;
+      border-radius: 30px;
+      font-size: 1.1rem;
+      z-index: 10;
+      white-space: nowrap;
+    }
+    #result {
+      position: fixed;
+      bottom: 80px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(0,255,100,0.2);
+      color: #00ff64;
+      padding: 16px 32px;
+      border-radius: 16px;
+      font-size: 1.8rem;
+      font-weight: bold;
+      z-index: 10;
+      opacity: 0;
+      transition: opacity 0.4s;
+      pointer-events: none;
+    }
+    #result.show { opacity: 1; }
+  </style>
+</head>
+<body>
+
+  <div id="reader"></div>
+  <div id="status">Kamera startet...</div>
+  <div id="result">Scan erfolgreich</div>
+
+  <!-- Beep-Sound (lauter, klassischer Scanner-Ton) -->
+  <audio id="beep" preload="auto">
+    <source src="https://cdn.pixabay.com/audio/2022/03/24/audio_8d7b0d4d0a.mp3" type="audio/mpeg">
+  </audio>
+
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <script>
+    const scanner = new Html5Qrcode("reader");
+    const beep = document.getElementById("beep");
+    const status = document.getElementById("status");
+    const result = document.getElementById("result");
+
+    scanner.start(
+      { facingMode: "environment" },
+      {
+        fps: 15,
+        qrbox: { width: 380, height: 180 },
+        formatsToSupport: [
+          Html5QrcodeSupportedFormats.EAN_13,
+          Html5QrcodeSupportedFormats.EAN_8,
+          Html5QrcodeSupportedFormats.UPC_A,
+          Html5QrcodeSupportedFormats.UPC_E
+        ],
+        showTorchButtonIfSupported: true
+      },
+      (decodedText) => {
+        result.textContent = decodedText;
+        result.classList.add("show");
+        beep.currentTime = 0;
+        beep.play().catch(() => {});
+        setTimeout(() => result.classList.remove("show"), 2500);
+      },
+      () => {}
+    ).then(() => {
+      status.textContent = "Scan läuft – Barcode zentrieren";
+    }).catch(err => {
+      status.textContent = "Fehler: " + err;
+    });
+  </script>
+</body>
+</html>
